@@ -34,7 +34,8 @@ function saveApplications() {
 function addLine(item, label, value) {
   const line = document.createElement("p");
   // textContent keeps user input from being interpreted as HTML.
-  line.textContent = `${label}: ${value}`;
+  // A field missing from damaged saved data is shown blank, not "undefined".
+  line.textContent = `${label}: ${value ?? ""}`;
   item.appendChild(line);
 }
 
@@ -90,10 +91,11 @@ function startEditing(id) {
   const application = applications.find((a) => a.id === id);
   if (!application) return;
   editingId = id;
-  form.elements.company.value = application.company;
-  form.elements.position.value = application.position;
-  form.elements.dateApplied.value = application.dateApplied;
-  form.elements.status.value = application.status;
+  // `?? ""` keeps a missing field blank instead of showing "undefined".
+  form.elements.company.value = application.company ?? "";
+  form.elements.position.value = application.position ?? "";
+  form.elements.dateApplied.value = application.dateApplied ?? "";
+  form.elements.status.value = application.status ?? "";
   formError.textContent = "";
   formHeading.textContent = "Edit job application";
   submitButton.textContent = "Save changes";
@@ -162,5 +164,12 @@ cancelEditButton.addEventListener("click", stopEditing);
 searchInput.addEventListener("input", renderApplications);
 statusFilter.addEventListener("change", renderApplications);
 sortSelect.addEventListener("change", renderApplications);
+
+// The search, status, and sort controls have autocomplete="off" so browsers
+// don't refill them on Back or reload. As a safety net, render again on
+// `pageshow`, which fires after any refill the browser still does (Chrome
+// refills controls after `load` without firing input/change events), so the
+// list always matches the controls on screen.
+window.addEventListener("pageshow", renderApplications);
 
 renderApplications();
