@@ -15,7 +15,7 @@ Built with HTML, CSS, and vanilla JavaScript. Data is stored in the browser's `l
 
 2. Open `index.html` in a web browser, for example by double-clicking it. No installation or server is needed to use the app.
 
-Tested in Google Chrome on macOS.
+Tested in Google Chrome on macOS. Reloading, Back navigation, and damaged saved data were also checked in Chromium and Firefox using browser automation (Playwright).
 
 ## Running the tests
 
@@ -35,7 +35,7 @@ The tests need [Node.js](https://nodejs.org/) 22.12 or newer (check with `node -
 
    `npm run test:watch` reruns the tests whenever a file changes.
 
-Tests live in `tests/`. They cover validation, ID creation, migration of saved data, adding, editing, and deleting by ID, reading, writing, and backing up `localStorage` (using a fake storage object, since Node has no `localStorage`), search and status filtering, and sorting by date or company (including ties, missing or invalid dates, and sorting filtered results). Filtering and sorting tests also check that the saved list is never modified and that Edit and Delete still reach the right application by ID.
+Tests live in `tests/`. They cover validation, ID creation, migration of saved data, adding, editing, and deleting by ID, reading, writing, and backing up `localStorage` (using a fake storage object, since Node has no `localStorage`), skipping damaged saved entries (such as `null`) while keeping valid ones, search and status filtering, and sorting by date or company (including ties, missing or invalid dates, and sorting filtered results). Filtering and sorting tests also check that the saved list is never modified and that Edit and Delete still reach the right application by ID.
 
 ## Using the app
 
@@ -63,6 +63,8 @@ If a field is blank, the form shows an error naming the missing fields and does 
 Each application is saved with a unique `id`, which Edit and Delete use to find it.
 
 Applications saved before IDs were added (Sprint 1) are upgraded automatically the first time the page loads: each gets an `id`, and all other fields stay the same. Before upgrading, the app copies the original data, exactly as it was, to the `jobtracker.applications.backup` key in `localStorage`. That backup is written once and never overwritten.
+
+If the saved list contains entries that are not applications (for example `null`, a number, or a piece of text, which can happen if the data is edited by hand or damaged), the app skips them and loads every valid application. Applications with missing fields are kept and their missing fields are shown blank. Loading never rewrites the saved data just to remove damaged entries; they are dropped the next time the list is saved (after adding, editing, or deleting). Skipping them never replaces the migration backup.
 
 ## Project structure
 
@@ -92,4 +94,4 @@ Applications saved before IDs were added (Sprint 1) are upgraded automatically t
 - Opening the app from a different folder or address may show an empty list, depending on the browser, because browsers can store data separately by location.
 - Deleted applications cannot be recovered. (The migration backup only holds the data from before IDs were added.)
 - Validation only checks that all fields are filled in. Future dates and duplicate applications are accepted.
-- The search text, status filter, and sort choice are not saved. Reloading the page resets them (sorting goes back to Newest first).
+- The search text, status filter, and sort choice are not saved. Reloading the page, or returning to it with the browser's Back button, resets them (sorting goes back to Newest first), and the list always shows every application again. Text typed into the form but not yet added or saved is also cleared, so an unfinished edit is discarded rather than reappearing as a new application. Because of this, the browser does not suggest previously typed values in these fields.
