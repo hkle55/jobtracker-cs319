@@ -10,10 +10,16 @@ const statusFilter = document.getElementById("status-filter");
 const sortSelect = document.getElementById("sort-by");
 const resultCount = document.getElementById("result-count");
 const noMatchesMessage = document.getElementById("no-matches-message");
+const statTotal = document.getElementById("stat-total");
+const statApplied = document.getElementById("stat-applied");
+const statInterviewing = document.getElementById("stat-interviewing");
+const statOffer = document.getElementById("stat-offer");
+const statRejected = document.getElementById("stat-rejected");
 
 // Functions such as readApplications (storage.js), migrateApplications
-// (applications.js), filterApplications (filters.js), and sortApplications
-// (sorting.js) come from the scripts loaded before this one in index.html.
+// (applications.js), filterApplications (filters.js), sortApplications
+// (sorting.js), and countApplications (statistics.js) come from the scripts
+// loaded before this one in index.html.
 
 // Load saved applications and give any without a unique id one.
 // The original data is backed up first so the migration can be undone.
@@ -84,6 +90,21 @@ function renderApplications() {
   resultCount.textContent = hasApplications
     ? `Showing ${visibleApplications.length} of ${applications.length} ${noun}`
     : "";
+
+  renderStatistics();
+}
+
+// Updates the summary counts. They are worked out from every saved
+// application (`applications`), not the filtered and sorted list, so search,
+// status filter, and sort never change them. renderApplications calls this,
+// so the counts update on load and after every add, edit, and delete.
+function renderStatistics() {
+  const stats = countApplications(applications);
+  statTotal.textContent = stats.total;
+  statApplied.textContent = stats.byStatus.Applied;
+  statInterviewing.textContent = stats.byStatus.Interviewing;
+  statOffer.textContent = stats.byStatus.Offer;
+  statRejected.textContent = stats.byStatus.Rejected;
 }
 
 // Fill the form with an existing application and switch to edit mode.

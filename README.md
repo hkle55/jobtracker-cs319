@@ -1,6 +1,6 @@
 # JobTracker
 
-A simple job application tracker for CS319. Sprint 1 lets you add a job application, view saved applications, and keep them after refreshing or reopening the page. Saved applications can also be edited and deleted.
+A simple job application tracker for CS319. Sprint 1 lets you add a job application, view saved applications, and keep them after refreshing or reopening the page. Saved applications can also be edited and deleted, and a summary at the top shows how many applications have each status.
 
 Built with HTML, CSS, and vanilla JavaScript. Data is stored in the browser's `localStorage`. There is no framework, backend, database, or build step. Automated tests use [Vitest](https://vitest.dev/).
 
@@ -35,7 +35,7 @@ The tests need [Node.js](https://nodejs.org/) 22.12 or newer (check with `node -
 
    `npm run test:watch` reruns the tests whenever a file changes.
 
-Tests live in `tests/`. They cover validation, ID creation, migration of saved data, adding, editing, and deleting by ID, reading, writing, and backing up `localStorage` (using a fake storage object, since Node has no `localStorage`), skipping damaged saved entries (such as `null`) while keeping valid ones, search and status filtering, and sorting by date or company (including ties, missing or invalid dates, and sorting filtered results). Filtering and sorting tests also check that the saved list is never modified and that Edit and Delete still reach the right application by ID.
+Tests live in `tests/`. They cover validation, ID creation, migration of saved data, adding, editing, and deleting by ID, reading, writing, and backing up `localStorage` (using a fake storage object, since Node has no `localStorage`), skipping damaged saved entries (such as `null`) while keeping valid ones, search and status filtering, sorting by date or company, and the summary counts (empty lists, shared and mixed statuses, missing or unrecognized statuses, and counts after adding, editing, and deleting) (including ties, missing or invalid dates, and sorting filtered results). A test also checks that the summary's statuses match the form's Status dropdown. Filtering, sorting, and counting tests also check that the saved list is never modified and that Edit and Delete still reach the right application by ID.
 
 ## Using the app
 
@@ -49,6 +49,10 @@ Tests live in `tests/`. They cover validation, ID creation, migration of saved d
    - **Newest first** (default): most recent date applied at the top.
    - **Oldest first**: earliest date applied at the top.
    - **Company A–Z**: alphabetical by company name, ignoring upper and lower case.
+
+8. The **Summary** at the top of the page shows the total number of saved applications and how many are Applied, Interviewing, Offers, and Rejected. It updates as soon as you add, edit, or delete an application, including when you change an application's status.
+
+The summary always counts every saved application. Search, the status filter, and sorting change only the list, never the summary. An application whose saved status is missing or not one of the four statuses (only possible with damaged saved data) counts toward Total but no status, so the status counts can add up to less than Total. The counts are worked out from the saved applications each time; they are not stored separately.
 
 Search, status, and sorting work together: the list first keeps only applications that match both the search and the status, then shows those matches in the chosen order. A "Showing X of Y" line tells you how many match. The list updates as soon as you type or change a dropdown.
 
@@ -76,14 +80,15 @@ If the saved list contains entries that are not applications (for example `null`
 | `storage.js` | Reading, writing, and backing up saved applications |
 | `filters.js` | Search and status filtering: decides which applications are shown, without changing them |
 | `sorting.js` | Sorting: decides the order applications are shown in, by sorting a copy |
-| `app.js` | DOM and event handling: renders the list and connects the form and buttons to the functions above |
-| `tests/` | Vitest tests for `applications.js`, `storage.js`, `filters.js`, and `sorting.js` |
+| `statistics.js` | Summary counts: counts saved applications in total and by status, without changing them |
+| `app.js` | DOM and event handling: renders the summary and the list and connects the form and buttons to the functions above |
+| `tests/` | Vitest tests for `applications.js`, `storage.js`, `filters.js`, `sorting.js`, and `statistics.js` |
 
-`applications.js`, `storage.js`, `filters.js`, and `sorting.js` are plain browser scripts rather than ES modules, so the app still opens by double-clicking `index.html` (browsers block ES modules on `file://` pages). When Node loads them for the tests, they export their functions through `module.exports`.
+`applications.js`, `storage.js`, `filters.js`, `sorting.js`, and `statistics.js` are plain browser scripts rather than ES modules, so the app still opens by double-clicking `index.html` (browsers block ES modules on `file://` pages). When Node loads them for the tests, they export their functions through `module.exports`.
 
 ## Design principles (SOLID)
 
-- **Single Responsibility Principle.** Each script has one reason to change: `storage.js` only changes if how data is saved changes, `applications.js` only if the rules for applications change, `filters.js` only if the rules for which applications are shown change, `sorting.js` only if the rules for their order change, and `app.js` only if the page changes. `app.js` combines them in `renderApplications`: filter, then sort, then display. Before Sprint 2, `app.js` did all of this.
+- **Single Responsibility Principle.** Each script has one reason to change: `storage.js` only changes if how data is saved changes, `applications.js` only if the rules for applications change, `filters.js` only if the rules for which applications are shown change, `sorting.js` only if the rules for their order change, `statistics.js` only if the rules for the summary counts change, and `app.js` only if the page changes. `app.js` combines them in `renderApplications`: filter, then sort, then display, then update the summary from the full saved list. Before Sprint 2, `app.js` did all of this.
 - **Dependency Inversion Principle.** The data and storage functions do not reach for browser features directly; they receive them as arguments. `readApplications(storage)` and the other storage functions accept any object with `getItem` and `setItem`, and `migrateApplications(records, generateId)` and `addApplication` accept the function that makes IDs. The page passes in the real `localStorage` and `createId`; the tests pass a fake storage and a predictable ID generator.
 
 ## Known limitations
