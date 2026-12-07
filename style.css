@@ -12,6 +12,52 @@ main {
   padding: 24px 16px;
 }
 
+/* Summary counts above the form and list. */
+.dashboard {
+  margin-bottom: 24px;
+}
+
+/* Small screens: Total on its own row, then the four statuses two per row. */
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 0;
+}
+
+.stat {
+  padding: 10px 12px;
+  background: #f5f6f8;
+  border: 1px solid #d9dee4;
+  border-radius: 6px;
+}
+
+.stat-total {
+  grid-column: 1 / -1;
+}
+
+.stat dt {
+  color: #52606d;
+  font-size: 0.9rem;
+}
+
+.stat dd {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+/* Wider screens: all five counts in one row. */
+@media (min-width: 720px) {
+  .stats {
+    grid-template-columns: repeat(5, 1fr);
+  }
+
+  .stat-total {
+    grid-column: auto;
+  }
+}
+
 /* Sections stack on small screens. */
 .layout {
   display: grid;
