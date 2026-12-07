@@ -163,4 +163,11 @@ searchInput.addEventListener("input", renderApplications);
 statusFilter.addEventListener("change", renderApplications);
 sortSelect.addEventListener("change", renderApplications);
 
+// The search, status, and sort controls have autocomplete="off" so browsers
+// don't refill them on Back or reload. As a safety net, render again on
+// `pageshow`, which fires after any refill the browser still does (Chrome
+// refills controls after `load` without firing input/change events), so the
+// list always matches the controls on screen.
+window.addEventListener("pageshow", renderApplications);
+
 renderApplications();
