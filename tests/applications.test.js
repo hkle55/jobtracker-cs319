@@ -6,6 +6,7 @@ const require = createRequire(import.meta.url);
 const {
   findMissingFields,
   createId,
+  isApplicationRecord,
   migrateApplications,
   addApplication,
   updateApplication,
@@ -115,6 +116,40 @@ describe("migrateApplications", () => {
 
   it("handles an empty list", () => {
     expect(migrateApplications([], sequentialIds())).toEqual({ applications: [], changed: false });
+  });
+
+  // Regression: a saved null used to reach the list and crash the page on load.
+  it("skips null and other non-application entries and keeps the valid ones", () => {
+    const valid = { ...complete, id: "a" };
+    const saved = [null, valid, "Acme", 42, true, undefined, ["Acme"], { ...complete, id: "b" }];
+    const { applications } = migrateApplications(saved, sequentialIds());
+
+    expect(applications).toEqual([valid, { ...complete, id: "b" }]);
+  });
+
+  it("does not report a change just because invalid entries were skipped", () => {
+    // Skipping needs no write on load, so the saved data and backup are left alone.
+    const { changed } = migrateApplications([null, { ...complete, id: "a" }], sequentialIds());
+    expect(changed).toBe(false);
+  });
+
+  it("still adds ids to valid records saved next to invalid ones", () => {
+    const { applications, changed } = migrateApplications([null, complete], sequentialIds());
+    expect(changed).toBe(true);
+    expect(applications).toEqual([{ ...complete, id: "id-1" }]);
+  });
+});
+
+describe("isApplicationRecord", () => {
+  it("accepts plain objects, even ones with missing fields", () => {
+    expect(isApplicationRecord(complete)).toBe(true);
+    expect(isApplicationRecord({ company: "Acme" })).toBe(true);
+  });
+
+  it("rejects null, arrays, and non-object values", () => {
+    for (const value of [null, undefined, "Acme", 42, true, [], [complete]]) {
+      expect(isApplicationRecord(value)).toBe(false);
+    }
   });
 });
 

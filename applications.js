@@ -20,18 +20,25 @@ function createId() {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+// True when a saved record can be treated as an application: a plain object.
+// null, arrays, and values such as strings or numbers can't be shown or
+// edited. Objects with missing fields still count, so no real data is lost.
+function isApplicationRecord(record) {
+  return record !== null && typeof record === "object" && !Array.isArray(record);
+}
+
 // Gives every saved application a unique `id`, keeping all its other fields.
 // Records from Sprint 1 have no id; a blank or repeated id is also replaced.
+// Entries that aren't applications (see isApplicationRecord) are skipped, so
+// one bad entry can't stop the valid ones from loading. Skipping alone does
+// not count as a change: the saved data is only rewritten when IDs are added.
 // `generateId` is passed in so tests can supply predictable IDs.
-// Returns the new list and whether anything had to change.
+// Returns the new list and whether any IDs had to change.
 function migrateApplications(records, generateId) {
   const usedIds = new Set();
   let changed = false;
 
-  const applications = records.map((record) => {
-    // Leave anything that isn't an application object exactly as it was.
-    if (record === null || typeof record !== "object") return record;
-
+  const applications = records.filter(isApplicationRecord).map((record) => {
     const hasUsableId =
       typeof record.id === "string" && record.id.trim() !== "" && !usedIds.has(record.id);
     if (hasUsableId) {
@@ -72,6 +79,7 @@ if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     findMissingFields,
     createId,
+    isApplicationRecord,
     migrateApplications,
     addApplication,
     updateApplication,
