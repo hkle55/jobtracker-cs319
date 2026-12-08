@@ -20,7 +20,10 @@ Screenshots were captured on December 8, 2026 with Playwright Chromium at 2× re
 | `09a-before-desktop.png`, `09b-after-desktop.png` | The two halves of the comparison at full size |
 | `10a-tests-passing-summary.png` | `npm test`: 7 test files, 105 tests passing |
 | `10b-tests-passing-full-list.png` | Every test name, all passing (`vitest run --reporter=verbose`) |
-| `11-github-actions-success.png` | GitHub Actions CI run passing on the pull request |
+| `11a-github-actions-queued-summary.png` | GitHub Actions run for PR #7: the CI workflow was accepted and the job created, status **Queued** |
+| `11b-github-actions-queued-job.png` | The same job: `ubuntu-latest` requested, "Waiting for a runner to pick up this job..." |
 | `regression-results.md` | The 63 automated browser checks and their results in Chromium and Firefox |
 
 The terminal images (10a, 10b) show the real output of those commands, copied exactly and shown in a terminal-style frame.
+
+**CI status at capture time: pending.** On the evening of December 7 (Chicago time) the GitHub Actions job for PR #7 was accepted but stayed queued, waiting for a GitHub-hosted runner, while GitHub's status page reported Actions as operational. Images 11a and 11b (screenshots of the GitHub web page) show that state. The same commands the workflow runs (`npm ci`, then `npm test`) pass locally: see 10a and 10b. A screenshot of a completed CI run will be added if one becomes available.
