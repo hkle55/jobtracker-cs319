@@ -37,7 +37,7 @@ The tests need [Node.js](https://nodejs.org/) 22.12 or newer (check with `node -
 
    `npm run test:watch` reruns the tests whenever a file changes.
 
-Tests live in `tests/`. They cover validation, ID creation, migration of saved data, adding, editing, and deleting by ID, reading, writing, and backing up `localStorage` (using a fake storage object, since Node has no `localStorage`), skipping damaged saved entries (such as `null`) while keeping valid ones, search and status filtering, sorting by date or company, and the summary counts (empty lists, shared and mixed statuses, missing or unrecognized statuses, and counts after adding, editing, and deleting) (including ties, missing or invalid dates, and sorting filtered results). A test also checks that the summary's statuses match the form's Status dropdown. Filtering, sorting, and counting tests also check that the saved list is never modified and that Edit and Delete still reach the right application by ID.
+Tests live in `tests/`. They cover validation, ID creation, migration of saved data, adding, editing, and deleting by ID, reading, writing, and backing up `localStorage` (using a fake storage object, since Node has no `localStorage`), skipping damaged saved entries (such as `null`) while keeping valid ones, search and status filtering, sorting by date or company (including ties, missing or invalid dates, and sorting filtered results), and the summary counts (empty lists, shared and mixed statuses, missing or unrecognized statuses, and counts after adding, editing, and deleting). A test also checks that the summary's statuses match the form's Status dropdown. Filtering, sorting, and counting tests also check that the saved list is never modified and that Edit and Delete still reach the right application by ID.
 
 ## Continuous integration
 
@@ -74,7 +74,7 @@ If a field is blank, the form shows an error naming the missing fields and does 
 
 ## Visual design
 
-Sprint 3 Phase 3 gave JobTracker its own look without changing what the app does. Screenshots from before and after are in [`docs/screenshots`](docs/screenshots).
+Sprint 3 Phase 3 gave JobTracker its own look without changing what the app does. Screenshots of the final app, including a before-and-after comparison, are in [`docs/sprint-3-evidence`](docs/sprint-3-evidence) (all with fictional sample data).
 
 - **The stage track.** One idea carries the identity: an application moves along a track from Applied to Interviewing to Offer. The track is the logo, the pipeline bar on the dashboard, and the small three-node track on every row (filled up to the current stage; a dashed, hollow track for Rejected). Everything else is kept quiet so the track reads.
 - **Colour.** Cool sage paper with pine-green ink and a deep green action colour in light mode; deep pine with a mint action colour in dark mode. Each status has its own colour, used only for marks (dots, segments, tracks, monograms), never as the only way a status is shown: the status is always written next to it.
