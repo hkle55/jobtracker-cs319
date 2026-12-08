@@ -1,5 +1,7 @@
 # JobTracker
 
+[![CI](https://github.com/hkle55/jobtracker-cs319/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hkle55/jobtracker-cs319/actions/workflows/ci.yml)
+
 A simple job application tracker for CS319. Sprint 1 lets you add a job application, view saved applications, and keep them after refreshing or reopening the page. Saved applications can also be edited and deleted, and a summary at the top shows how many applications have each status.
 
 Built with HTML, CSS, and vanilla JavaScript. Data is stored in the browser's `localStorage`. There is no framework, backend, database, or build step. Automated tests use [Vitest](https://vitest.dev/).
@@ -36,6 +38,12 @@ The tests need [Node.js](https://nodejs.org/) 22.12 or newer (check with `node -
    `npm run test:watch` reruns the tests whenever a file changes.
 
 Tests live in `tests/`. They cover validation, ID creation, migration of saved data, adding, editing, and deleting by ID, reading, writing, and backing up `localStorage` (using a fake storage object, since Node has no `localStorage`), skipping damaged saved entries (such as `null`) while keeping valid ones, search and status filtering, sorting by date or company, and the summary counts (empty lists, shared and mixed statuses, missing or unrecognized statuses, and counts after adding, editing, and deleting) (including ties, missing or invalid dates, and sorting filtered results). A test also checks that the summary's statuses match the form's Status dropdown. Filtering, sorting, and counting tests also check that the saved list is never modified and that Edit and Delete still reach the right application by ID.
+
+## Continuous integration
+
+GitHub Actions runs the tests automatically ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) on every push to `main` and every pull request into `main`. The job runs on Ubuntu with Node.js 22 (LTS), installs the exact test tools from `package-lock.json` with `npm ci`, and runs `npm test`. If any test fails, the run fails and the pull request shows a red ✗; if all pass, it shows a green ✓. The badge at the top of this README shows the result of the latest run on `main`.
+
+There is no build or deploy step, because the app is plain HTML, CSS, and JavaScript. The workflow only has read access to the repository and uses no secrets.
 
 ## Using the app
 

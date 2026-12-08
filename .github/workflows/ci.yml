@@ -1,0 +1,35 @@
+# Runs the Vitest suite on every push to main and every pull request into main.
+# JobTracker is a static site, so there is nothing to build or deploy: the
+# job only installs the test tools from package-lock.json and runs the tests.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Read-only: the job only needs to check out the code.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (Node.js 22)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js 22 (LTS)
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
