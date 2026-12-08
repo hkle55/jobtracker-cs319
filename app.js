@@ -15,11 +15,15 @@ const statApplied = document.getElementById("stat-applied");
 const statInterviewing = document.getElementById("stat-interviewing");
 const statOffer = document.getElementById("stat-offer");
 const statRejected = document.getElementById("stat-rejected");
+const pipelineBar = document.getElementById("pipeline-bar");
+const formPanel = document.getElementById("form-panel");
+const themeToggle = document.getElementById("theme-toggle");
 
 // Functions such as readApplications (storage.js), migrateApplications
 // (applications.js), filterApplications (filters.js), sortApplications
-// (sorting.js), and countApplications (statistics.js) come from the scripts
-// loaded before this one in index.html.
+// (sorting.js), countApplications (statistics.js), formatDate and statusTrack
+// (presentation.js), and readTheme/writeTheme (theme.js) come from the
+// scripts loaded before this one in index.html.
 
 // Load saved applications and give any without a unique id one.
 // The original data is backed up first so the migration can be undone.
@@ -33,16 +37,93 @@ if (migration.changed) {
 // id of the application being edited, or null when adding.
 let editingId = null;
 
+// id of the application just added or saved, highlighted once in the list.
+let changedId = null;
+
 function saveApplications() {
   writeApplications(localStorage, applications);
 }
 
-function addLine(item, label, value) {
-  const line = document.createElement("p");
-  // textContent keeps user input from being interpreted as HTML.
-  // A field missing from damaged saved data is shown blank, not "undefined".
-  line.textContent = `${label}: ${value ?? ""}`;
-  item.appendChild(line);
+// Creates an element with a class and (optionally) text. textContent keeps
+// user input from being interpreted as HTML.
+function createElement(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+// A label read out by screen readers before a value, e.g. "Company: ".
+function hiddenLabel(text) {
+  return createElement("span", "visually-hidden", `${text}: `);
+}
+
+// The small applied → interviewing → offer track shown on each row.
+function createTrack(status) {
+  const { step, tone } = statusTrack(status);
+  const track = createElement("span", "track");
+  track.setAttribute("aria-hidden", "true");
+  for (let i = 1; i <= 3; i += 1) {
+    const node = createElement("span", "track-node");
+    if (i <= step) node.classList.add("is-reached");
+    track.appendChild(node);
+  }
+  track.dataset.tone = tone;
+  return track;
+}
+
+// One row of the saved applications list. A field missing from damaged saved
+// data is shown as a dash, never as "undefined".
+function createApplicationItem(application) {
+  const item = createElement("li", "application");
+  item.dataset.tone = statusTrack(application.status).tone;
+  if (application.id === changedId) item.classList.add("is-changed");
+
+  const monogram = createElement("span", "monogram", companyInitial(application.company));
+  monogram.setAttribute("aria-hidden", "true");
+
+  const main = createElement("div", "application-main");
+  const company = createElement("p", "application-company");
+  company.append(hiddenLabel("Company"), application.company || "—");
+  const position = createElement("p", "application-position");
+  position.append(hiddenLabel("Position"), application.position || "—");
+  main.append(company, position);
+
+  const date = createElement("p", "application-date");
+  const formatted = formatDate(application.dateApplied);
+  date.append(hiddenLabel("Date applied"));
+  if (formatted) {
+    const time = createElement("time", "", formatted);
+    time.dateTime = application.dateApplied;
+    date.append(time);
+  } else {
+    // Show a damaged date as saved rather than hiding it.
+    date.append(application.dateApplied || "—");
+  }
+
+  const status = createElement("p", "application-status");
+  status.append(
+    hiddenLabel("Status"),
+    createTrack(application.status),
+    createElement("span", "status-label", application.status || "No status")
+  );
+
+  const name = application.company || "this";
+  const editButton = createElement("button", "button button-quiet", "Edit");
+  editButton.type = "button";
+  editButton.setAttribute("aria-label", `Edit ${name} application`);
+  editButton.addEventListener("click", () => startEditing(application.id));
+
+  const deleteButton = createElement("button", "button button-danger", "Delete");
+  deleteButton.type = "button";
+  deleteButton.setAttribute("aria-label", `Delete ${name} application`);
+  deleteButton.addEventListener("click", () => confirmAndDelete(application.id));
+
+  const actions = createElement("div", "item-actions");
+  actions.append(editButton, deleteButton);
+
+  item.append(monogram, main, date, status, actions);
+  return item;
 }
 
 // Shows the applications that match the current search and status filter,
@@ -56,33 +137,10 @@ function renderApplications() {
   });
   const visibleApplications = sortApplications(matchingApplications, sortSelect.value);
 
-  list.replaceChildren();
-  for (const application of visibleApplications) {
-    const item = document.createElement("li");
-    addLine(item, "Company", application.company);
-    addLine(item, "Position", application.position);
-    addLine(item, "Date applied", application.dateApplied);
-    addLine(item, "Status", application.status);
+  list.replaceChildren(...visibleApplications.map(createApplicationItem));
+  // The highlight plays once; later renders (typing a search) don't repeat it.
+  changedId = null;
 
-    const editButton = document.createElement("button");
-    editButton.type = "button";
-    editButton.className = "secondary";
-    editButton.textContent = "Edit";
-    editButton.addEventListener("click", () => startEditing(application.id));
-
-    const deleteButton = document.createElement("button");
-    deleteButton.type = "button";
-    deleteButton.className = "danger";
-    deleteButton.textContent = "Delete";
-    deleteButton.addEventListener("click", () => confirmAndDelete(application.id));
-
-    const actions = document.createElement("div");
-    actions.className = "item-actions";
-    actions.append(editButton, deleteButton);
-    item.appendChild(actions);
-
-    list.appendChild(item);
-  }
   const hasApplications = applications.length > 0;
   emptyMessage.hidden = hasApplications;
   noMatchesMessage.hidden = !hasApplications || visibleApplications.length > 0;
@@ -105,6 +163,12 @@ function renderStatistics() {
   statInterviewing.textContent = stats.byStatus.Interviewing;
   statOffer.textContent = stats.byStatus.Offer;
   statRejected.textContent = stats.byStatus.Rejected;
+
+  // Each segment's width is its share of the total.
+  const shares = statusShares(stats);
+  for (const segment of pipelineBar.children) {
+    segment.style.flexGrow = shares[segment.dataset.status] ?? 0;
+  }
 }
 
 // Fill the form with an existing application and switch to edit mode.
@@ -121,6 +185,7 @@ function startEditing(id) {
   formHeading.textContent = "Edit job application";
   submitButton.textContent = "Save changes";
   cancelEditButton.hidden = false;
+  formPanel.classList.add("is-editing");
   form.elements.company.focus();
 }
 
@@ -132,6 +197,7 @@ function stopEditing() {
   formHeading.textContent = "Add a job application";
   submitButton.textContent = "Add application";
   cancelEditButton.hidden = true;
+  formPanel.classList.remove("is-editing");
 }
 
 function confirmAndDelete(id) {
@@ -170,9 +236,11 @@ form.addEventListener("submit", (event) => {
 
   if (editingId === null) {
     applications = addApplication(applications, application, createId);
+    changedId = applications[applications.length - 1].id;
   } else {
     // Replace the existing entry instead of adding a duplicate.
     applications = updateApplication(applications, editingId, application);
+    changedId = editingId;
   }
   saveApplications();
   renderApplications();
@@ -192,5 +260,27 @@ sortSelect.addEventListener("change", renderApplications);
 // refills controls after `load` without firing input/change events), so the
 // list always matches the controls on screen.
 window.addEventListener("pageshow", renderApplications);
+
+// Light/dark toggle. index.html already applied the saved or system theme;
+// the button switches it and remembers the choice under its own key.
+function showTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  themeToggle.setAttribute("aria-pressed", String(theme === "dark"));
+}
+
+themeToggle.addEventListener("click", () => {
+  const theme = toggleTheme(document.documentElement.dataset.theme);
+  showTheme(theme);
+  try {
+    writeTheme(localStorage, theme);
+  } catch {
+    // Storage unavailable: the theme still changes for this visit.
+  }
+});
+
+showTheme(
+  document.documentElement.dataset.theme ||
+    (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+);
 
 renderApplications();
