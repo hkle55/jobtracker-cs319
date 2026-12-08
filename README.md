@@ -50,7 +50,7 @@ Tests live in `tests/`. They cover validation, ID creation, migration of saved d
    - **Oldest first**: earliest date applied at the top.
    - **Company A–Z**: alphabetical by company name, ignoring upper and lower case.
 
-8. The **Summary** at the top of the page shows the total number of saved applications and how many are Applied, Interviewing, Offers, and Rejected. It updates as soon as you add, edit, or delete an application, including when you change an application's status.
+8. **Your pipeline** at the top of the page shows the total number of saved applications and how many are Applied, Interviewing, Offers, and Rejected, with a bar showing each status's share of the total. It updates as soon as you add, edit, or delete an application, including when you change an application's status.
 
 The summary always counts every saved application. Search, the status filter, and sorting change only the list, never the summary. An application whose saved status is missing or not one of the four statuses (only possible with damaged saved data) counts toward Total but no status, so the status counts can add up to less than Total. The counts are worked out from the saved applications each time; they are not stored separately.
 
@@ -62,34 +62,48 @@ Applications with the same date (or the same company name, when sorting by compa
 
 If a field is blank, the form shows an error naming the missing fields and does not add or save the application.
 
+9. To switch between light and dark mode, select the moon or sun button at the top right. The first time you open the app it follows your system setting; after you choose, your choice is remembered (under its own `jobtracker.theme` key, separate from your applications).
+
+## Visual design
+
+Sprint 3 Phase 3 gave JobTracker its own look without changing what the app does. Screenshots from before and after are in [`docs/screenshots`](docs/screenshots).
+
+- **The stage track.** One idea carries the identity: an application moves along a track from Applied to Interviewing to Offer. The track is the logo, the pipeline bar on the dashboard, and the small three-node track on every row (filled up to the current stage; a dashed, hollow track for Rejected). Everything else is kept quiet so the track reads.
+- **Colour.** Cool sage paper with pine-green ink and a deep green action colour in light mode; deep pine with a mint action colour in dark mode. Each status has its own colour, used only for marks (dots, segments, tracks, monograms), never as the only way a status is shown: the status is always written next to it.
+- **Type.** System fonts only, so the app works offline and loads instantly. The rounded system face (SF Pro Rounded on Apple devices) is used for the wordmark and the large numbers; numbers use tabular figures so they line up.
+- **Motion.** One entrance on load (the panels rise in and the pipeline bar draws from the left), a mint flash on a row you just added or saved, the bar resizing after any change, and small hover and press responses on buttons. Turning on "Reduce motion" in your system settings stops all of it.
+- **Accessibility.** Text meets WCAG AA contrast in both themes (4.5:1, with field and button borders at 3:1), every control shows a visible focus ring for keyboard users, a "Skip to saved applications" link is the first thing Tab reaches, Edit and Delete buttons name the company they act on for screen readers, and touch screens get 44px buttons.
+
 ## Saved data and IDs
 
 Each application is saved with a unique `id`, which Edit and Delete use to find it.
 
 Applications saved before IDs were added (Sprint 1) are upgraded automatically the first time the page loads: each gets an `id`, and all other fields stay the same. Before upgrading, the app copies the original data, exactly as it was, to the `jobtracker.applications.backup` key in `localStorage`. That backup is written once and never overwritten.
 
-If the saved list contains entries that are not applications (for example `null`, a number, or a piece of text, which can happen if the data is edited by hand or damaged), the app skips them and loads every valid application. Applications with missing fields are kept and their missing fields are shown blank. Loading never rewrites the saved data just to remove damaged entries; they are dropped the next time the list is saved (after adding, editing, or deleting). Skipping them never replaces the migration backup.
+If the saved list contains entries that are not applications (for example `null`, a number, or a piece of text, which can happen if the data is edited by hand or damaged), the app skips them and loads every valid application. Applications with missing fields are kept and their missing fields are shown as a dash (an invalid date is shown exactly as saved). Loading never rewrites the saved data just to remove damaged entries; they are dropped the next time the list is saved (after adding, editing, or deleting). Skipping them never replaces the migration backup.
 
 ## Project structure
 
 | File | Responsibility |
 | --- | --- |
 | `index.html` | Page structure; loads the scripts in order |
-| `style.css` | Styling and the two-column layout |
+| `style.css` | Visual design: colour tokens for light and dark mode, layout, components, and motion |
 | `applications.js` | Data rules: validation, ID creation, migration, add/update/delete. No DOM or storage code |
 | `storage.js` | Reading, writing, and backing up saved applications |
 | `filters.js` | Search and status filtering: decides which applications are shown, without changing them |
 | `sorting.js` | Sorting: decides the order applications are shown in, by sorting a copy |
 | `statistics.js` | Summary counts: counts saved applications in total and by status, without changing them |
-| `app.js` | DOM and event handling: renders the summary and the list and connects the form and buttons to the functions above |
-| `tests/` | Vitest tests for `applications.js`, `storage.js`, `filters.js`, `sorting.js`, and `statistics.js` |
+| `presentation.js` | How fields are shown: date formatting, the monogram letter, each status's place on the track, and each status's share of the pipeline bar. No DOM code |
+| `theme.js` | Light/dark preference: reads and saves the choice under its own key and resolves it against the system setting |
+| `app.js` | DOM and event handling: renders the summary and the list and connects the form, buttons, and theme toggle to the functions above |
+| `tests/` | Vitest tests for `applications.js`, `storage.js`, `filters.js`, `sorting.js`, `statistics.js`, `presentation.js`, and `theme.js` |
 
-`applications.js`, `storage.js`, `filters.js`, `sorting.js`, and `statistics.js` are plain browser scripts rather than ES modules, so the app still opens by double-clicking `index.html` (browsers block ES modules on `file://` pages). When Node loads them for the tests, they export their functions through `module.exports`.
+`applications.js`, `storage.js`, `filters.js`, `sorting.js`, `statistics.js`, `presentation.js`, and `theme.js` are plain browser scripts rather than ES modules, so the app still opens by double-clicking `index.html` (browsers block ES modules on `file://` pages). When Node loads them for the tests, they export their functions through `module.exports`.
 
 ## Design principles (SOLID)
 
-- **Single Responsibility Principle.** Each script has one reason to change: `storage.js` only changes if how data is saved changes, `applications.js` only if the rules for applications change, `filters.js` only if the rules for which applications are shown change, `sorting.js` only if the rules for their order change, `statistics.js` only if the rules for the summary counts change, and `app.js` only if the page changes. `app.js` combines them in `renderApplications`: filter, then sort, then display, then update the summary from the full saved list. Before Sprint 2, `app.js` did all of this.
-- **Dependency Inversion Principle.** The data and storage functions do not reach for browser features directly; they receive them as arguments. `readApplications(storage)` and the other storage functions accept any object with `getItem` and `setItem`, and `migrateApplications(records, generateId)` and `addApplication` accept the function that makes IDs. The page passes in the real `localStorage` and `createId`; the tests pass a fake storage and a predictable ID generator.
+- **Single Responsibility Principle.** Each script has one reason to change: `storage.js` only changes if how data is saved changes, `applications.js` only if the rules for applications change, `filters.js` only if the rules for which applications are shown change, `sorting.js` only if the rules for their order change, `statistics.js` only if the rules for the summary counts change, `presentation.js` only if how a field is displayed changes, `theme.js` only if how the theme choice is stored changes, and `app.js` only if the page changes. `app.js` combines them in `renderApplications`: filter, then sort, then display, then update the summary from the full saved list. Before Sprint 2, `app.js` did all of this.
+- **Dependency Inversion Principle.** The data and storage functions do not reach for browser features directly; they receive them as arguments. `readApplications(storage)` and the other storage functions accept any object with `getItem` and `setItem`, and `migrateApplications(records, generateId)` and `addApplication` accept the function that makes IDs. `readTheme(storage)` and `writeTheme(storage, theme)` work the same way. The page passes in the real `localStorage` and `createId`; the tests pass a fake storage and a predictable ID generator.
 
 ## Known limitations
 
